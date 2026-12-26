@@ -1,7 +1,7 @@
 import { App, TFile } from 'obsidian';
 import { Octokit } from '@octokit/core';
 import { MaskSpan, remoteRetainsMaskedText } from '../mask';
-import { GitHubExporterSettings } from '../settings';
+import { ExtraSite, GitHubExporterSettings } from '../settings';
 import { BlockedFile, GitTreeResponse, PlannedFile, PublishPlan } from '../types';
 import { base64ToString, gitBlobSha } from '../utils/encoding';
 import { buildPublishContent, describeFailure } from './content';
@@ -10,6 +10,8 @@ import { getAttachmentsFolder, getLinkedMedia } from './media';
 export interface PlanOptions {
 	/** Restrict the plan to a single file. Skips the deletion sweep. */
 	only?: TFile;
+	/** Plan an extra site: `settings` must already be aimed at it. */
+	site?: ExtraSite;
 	onProgress?: (message: string) => void;
 }
 
@@ -52,7 +54,7 @@ export async function computePublishPlan(
 	const mediaInUse = new Set<string>();
 	const attachmentsFolder = getAttachmentsFolder(app);
 
-	const notes = collectNotes(app, options.only);
+	const notes = collectNotes(app, options);
 	for (const file of notes) {
 		progress(`Checking ${file.path}...`);
 
@@ -133,17 +135,27 @@ export async function computePublishPlan(
 /**
  * Notes eligible for publishing: markdown with `publish: true`, plus standalone
  * `.html` gated on `<!-- publish: true -->` (HTML has no parsed frontmatter).
+ * An extra site takes the markdown whose own property has a value, and no HTML.
  * A single-file publish takes the file as given.
  */
-function collectNotes(app: App, only?: TFile): TFile[] {
+function collectNotes(app: App, { only, site }: PlanOptions): TFile[] {
 	if (only) return [only];
 
 	const markdown = app.vault.getMarkdownFiles().filter(file => {
 		const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
-		return frontmatter?.publish === true || frontmatter?.publish === 'true';
+		return site ? hasValue(frontmatter?.[site.property])
+			: frontmatter?.publish === true || frontmatter?.publish === 'true';
 	});
+	if (site) return markdown;
+
 	const html = app.vault.getFiles().filter(file => file.extension === 'html');
 	return [...markdown, ...html];
+}
+
+/** An empty property, or one set to false, keeps the note out. */
+function hasValue(value: unknown): boolean {
+	if (Array.isArray(value)) return value.length > 0;
+	return Boolean(value) && value !== 'false';
 }
 
 /**
@@ -159,7 +171,7 @@ function collectDeletions(
 	files: PlannedFile[],
 ): void {
 	for (const remotePath of existingFiles.keys()) {
-		if (!remotePath.startsWith(settings.targetDir)) continue;
+		if (!remotePath.startsWith(`${settings.targetDir}/`)) continue;
 		const relativePath = remotePath.replace(`${settings.targetDir}/`, '');
 
 		const isAttachment = remotePath.includes(`/${attachmentsFolder}/`);

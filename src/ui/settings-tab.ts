@@ -1,6 +1,7 @@
 import { App, PluginSettingTab, Setting } from 'obsidian';
 import type GitHubExporterPlugin from '../main';
 import { DenyRule, MaskRule } from '../mask';
+import { DEFAULT_SITE, ExtraSite } from '../settings';
 
 export class GitHubExporterSettingTab extends PluginSettingTab {
 	constructor(app: App, private readonly plugin: GitHubExporterPlugin) {
@@ -77,7 +78,55 @@ export class GitHubExporterSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}));
 
+		this.displaySites(containerEl);
 		this.displayMasking(containerEl);
+	}
+
+	hide(): void {
+		this.plugin.addSiteCommands();
+		super.hide();
+	}
+
+	private displaySites(containerEl: HTMLElement): void {
+		new Setting(containerEl)
+			.setName('More sites')
+			.setHeading()
+			.setDesc('Each one has its own repository, its own property and its own two commands. The token, which needs access to that repository, the username and the masking are the ones on this page.')
+			.addButton(button => button
+				.setButtonText('Add site')
+				.setCta()
+				.onClick(async () => {
+					this.plugin.settings.sites.push({ ...DEFAULT_SITE });
+					await this.plugin.saveSettings();
+					// Deprecated since 1.13.0 in favour of getSettingDefinitions, which
+					// would raise minAppVersion to 1.13.0. Still supported; revisit when
+					// that floor is acceptable.
+					// eslint-disable-next-line @typescript-eslint/no-deprecated
+					this.display();
+				}));
+
+		this.plugin.settings.sites.forEach((site, index) => {
+			const heading = new Setting(containerEl).setName(site.name || `Site ${index + 1}`);
+			this.addRemoveButton(heading, () => this.plugin.settings.sites.splice(index, 1));
+			this.renderSiteField(containerEl, site, 'name', 'Name', 'Shown in its commands. After changing it, reload the app.');
+			this.renderSiteField(containerEl, site, 'githubRepo', 'GitHub repository', 'The repository to publish to');
+			this.renderSiteField(containerEl, site, 'property', 'Property', 'A note belongs to this site when this property has a value, whatever its publish property says.');
+			this.renderSiteField(containerEl, site, 'targetBranch', 'Target branch', 'The branch to drop the files to.');
+			this.renderSiteField(containerEl, site, 'targetDir', 'Target directory', 'Only this plugin should write in it: whatever no note claims is deleted.');
+		});
+	}
+
+	private renderSiteField(containerEl: HTMLElement, site: ExtraSite, key: keyof ExtraSite, name: string, desc: string): void {
+		new Setting(containerEl)
+			.setClass('ghx-rule')
+			.setName(name)
+			.setDesc(desc)
+			.addText(text => text
+				.setValue(site[key])
+				.onChange(async (value) => {
+					site[key] = value.trim();
+					await this.plugin.saveSettings();
+				}));
 	}
 
 	private displayMasking(containerEl: HTMLElement): void {

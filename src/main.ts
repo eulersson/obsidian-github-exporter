@@ -4,16 +4,18 @@ import { copyPublishedUrl } from './commands/copy-url';
 import { togglePublishProperty } from './commands/toggle-publish';
 import { createOctokit } from './github';
 import { applyPublishPlan } from './publish/apply';
-import { computePublishPlan } from './publish/plan';
-import { DEFAULT_SETTINGS, GitHubExporterSettings, mergeSettings } from './settings';
+import { PlanOptions, computePublishPlan } from './publish/plan';
+import { DEFAULT_SETTINGS, ExtraSite, GitHubExporterSettings, mergeSettings, settingsFor } from './settings';
 import { PublishPlan, formatStats } from './types';
 import { PreviewModal } from './ui/preview-modal';
 import { ReportModal } from './ui/report-modal';
 import { GitHubExporterSettingTab } from './ui/settings-tab';
+import { getSlugifiedPath } from './utils/slug';
 
 export default class GitHubExporterPlugin extends Plugin {
 	settings: GitHubExporterSettings = DEFAULT_SETTINGS;
 	octokit!: Octokit;
+	private readonly siteCommands = new Set<string>();
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -72,7 +74,34 @@ export default class GitHubExporterPlugin extends Plugin {
 			callback: () => copyPublishedUrl(this.app, this.settings),
 		});
 
+		this.addSiteCommands();
+
 		this.addSettingTab(new GitHubExporterSettingTab(this.app, this));
+	}
+
+	/**
+	 * Two commands for each extra site. Called again when the settings close, so a
+	 * new site has its commands at once; a renamed one keeps the old until a reload.
+	 */
+	addSiteCommands(): void {
+		for (const site of this.settings.sites) {
+			const id = getSlugifiedPath(site.name.trim()).toLowerCase();
+			if (!id || this.siteCommands.has(id)) continue;
+			this.siteCommands.add(id);
+			const current = () => this.settings.sites.find(one => one.name === site.name) ?? site;
+			this.addCommand({
+				id: `publish-site-${id}`,
+				name: `Publish ${site.name}`,
+				icon: 'upload-cloud',
+				callback: () => this.publish(undefined, current()),
+			});
+			this.addCommand({
+				id: `dry-run-site-${id}`,
+				name: `Dry run: show what publishing ${site.name} would change`,
+				icon: 'search-check',
+				callback: () => this.dryRun(current()),
+			});
+		}
 	}
 
 	private activeFile(): TFile | null {
@@ -80,17 +109,18 @@ export default class GitHubExporterPlugin extends Plugin {
 			|| this.app.workspace.getActiveFile();
 	}
 
-	/** Publish everything, or just `only` when a single file was requested. */
-	private async publish(only?: TFile | null): Promise<void> {
+	/** Publish everything, or just `only` when a single file was requested, or an extra `site`. */
+	private async publish(only?: TFile | null, site?: ExtraSite): Promise<void> {
 		if (only === null) {
 			new Notice('No active file');
 			return;
 		}
-		if (!this.validateSettings()) return;
+		const settings = site ? settingsFor(this.settings, site) : this.settings;
+		if (!this.validateSettings(settings, site)) return;
 
 		try {
 			new Notice(only ? `Publishing ${only.path}...` : 'Starting GitHub publish process...');
-			const plan = await this.plan(only ?? undefined);
+			const plan = await this.plan(settings, { only: only ?? undefined, site });
 
 			if (plan.blocked.length > 0) {
 				new Notice(`Publish aborted — ${plan.blocked.length} file(s) could not be masked safely.`);
@@ -103,7 +133,7 @@ export default class GitHubExporterPlugin extends Plugin {
 				return;
 			}
 
-			const stats = await applyPublishPlan(this.octokit, this.settings, plan, {
+			const stats = await applyPublishPlan(this.octokit, settings, plan, {
 				message: only ? `Update ${only.path}` : undefined,
 				onProgress: message => console.debug(message),
 			});
@@ -122,12 +152,13 @@ export default class GitHubExporterPlugin extends Plugin {
 		}
 	}
 
-	private async dryRun(): Promise<void> {
-		if (!this.validateSettings()) return;
+	private async dryRun(site?: ExtraSite): Promise<void> {
+		const settings = site ? settingsFor(this.settings, site) : this.settings;
+		if (!this.validateSettings(settings, site)) return;
 
 		try {
 			new Notice('Working out what would change...');
-			const plan = await this.plan();
+			const plan = await this.plan(settings, { site });
 			new ReportModal(this.app, plan, 'Dry run — nothing was published').open();
 		} catch (error) {
 			console.error('Error computing the publish plan:', error);
@@ -135,14 +166,14 @@ export default class GitHubExporterPlugin extends Plugin {
 		}
 	}
 
-	private plan(only?: TFile): Promise<PublishPlan> {
-		return computePublishPlan(this.app, this.octokit, this.settings, {
-			only,
+	private plan(settings: GitHubExporterSettings, options: PlanOptions): Promise<PublishPlan> {
+		return computePublishPlan(this.app, this.octokit, settings, {
+			...options,
 			onProgress: message => console.debug(message),
 		});
 	}
 
-	private validateSettings(): boolean {
+	private validateSettings(settings: GitHubExporterSettings, site?: ExtraSite): boolean {
 		const required: Array<[keyof GitHubExporterSettings, string]> = [
 			['githubToken', 'GitHub token'],
 			['githubUsername', 'GitHub username'],
@@ -152,12 +183,13 @@ export default class GitHubExporterPlugin extends Plugin {
 		];
 
 		const missing = required
-			.filter(([key]) => !this.settings[key])
+			.filter(([key]) => !settings[key])
 			.map(([, name]) => name);
+		if (site && !site.property) missing.push('Property');
 
 		if (missing.length > 0) {
 			new Notice(
-				`Please configure the following settings before proceeding: ${missing.join(', ')}. ` +
+				`Please configure the following settings${site ? ` of ${site.name}` : ''} before proceeding: ${missing.join(', ')}. ` +
 				'Go to Settings → GitHub Exporter to complete the configuration.',
 			);
 			return false;

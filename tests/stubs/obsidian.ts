@@ -6,6 +6,9 @@
  * app. Keep it minimal — it is a test fixture, not a reimplementation.
  */
 
+// The plugin hashes with `window.crypto`, which Node has as a global.
+Object.assign(globalThis, { window: globalThis });
+
 export class TFile {
 	path: string;
 
@@ -34,5 +37,12 @@ export interface App {
 	vault: {
 		getAbstractFileByPath(path: string): TFile | TFolder | null;
 		getConfig(key: string): string;
+		getMarkdownFiles?(): TFile[];
+		getFiles?(): TFile[];
+		read?(file: TFile): Promise<string>;
+		readBinary?(file: TFile): Promise<ArrayBuffer>;
+	};
+	metadataCache?: {
+		getFileCache(file: TFile): { frontmatter?: Record<string, unknown> } | null;
 	};
 }

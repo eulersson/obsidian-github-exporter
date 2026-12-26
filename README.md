@@ -28,6 +28,8 @@ This project takes as reference the already existing [obsidian-digital-garden](h
   `[starter](game.sb3)`) as well as embeds.
 - Deleted local notes and media will be deleted on the remote repository too.
 - Copy the final published URL (quartz-style).
+- More than one site from the same vault, each with its own repository and its
+  own property — see [More sites](#more-sites).
 - Mask sensitive passages so they never leave the vault — see
   [Masking](#masking).
 - Preview the exact bytes a note would publish, and dry-run a whole publish
@@ -42,6 +44,7 @@ This project takes as reference the already existing [obsidian-digital-garden](h
 | **Dry run: show what publishing would change** | Lists every add, update and delete without touching the remote. |
 | **Preview publish output for current file** | Shows the exact bytes that would be committed, plus every masked region removed. |
 | **Toggle publish property** | Adds or removes `publish: true` in the active note's frontmatter. |
+| **Publish _site_** / **Dry run: show what publishing _site_ would change** | The same two for each extra site. See [More sites](#more-sites). |
 | **Copy published URL** | Copies the note's Quartz URL to the clipboard. Needs **Hosted URL**. |
 
 > [!NOTE]
@@ -51,6 +54,28 @@ This project takes as reference the already existing [obsidian-digital-garden](h
 
 Progress is written to the developer console rather than a notice per file. The
 summary at the end reports what changed.
+
+# More sites
+
+**Settings → GitHub Exporter → More sites → Add site** adds a website of its own
+to the same vault. Each one has:
+
+| Setting | What it is |
+| --- | --- |
+| Name | Shown in its two commands: *Publish …* and *Dry run: show what publishing … would change* |
+| GitHub repository | Where it goes, under the same username. The token needs **Content** access to it too |
+| Property | A note belongs to the site when this property has a value |
+| Target branch, target directory | `main` and `content` unless you change them |
+
+The property doesn't depend on `publish`: a note can go to both sites, or to
+either one. For example, with the property `cycle`, a note with
+`cycle: "[[My Cycle]]"` goes to that site, and `publish: true` still decides
+whether it goes to the first one.
+
+Masking, the deny patterns and the deletion of what no note claims work the
+same way for every site. Standalone `.html` files, **Publish current file**,
+**Toggle publish property** and **Copy published URL** are for the first site
+only.
 
 # Masking
 

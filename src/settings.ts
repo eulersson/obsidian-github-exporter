@@ -1,5 +1,19 @@
 import { DEFAULT_MASK_SETTINGS, MaskSettings } from './mask';
 
+/**
+ * One more website fed from the same vault: its own repository and its own
+ * property. The token, the username and the masking are shared by all of them.
+ */
+export interface ExtraSite {
+	/** Shown in its commands, as in “Publish Khenpo's site”. */
+	name: string;
+	githubRepo: string;
+	/** A note belongs to the site when this property has a value. */
+	property: string;
+	targetBranch: string;
+	targetDir: string;
+}
+
 export interface GitHubExporterSettings {
 	githubToken: string;
 	githubUsername: string;
@@ -8,7 +22,16 @@ export interface GitHubExporterSettings {
 	targetBranch: string;
 	targetDir: string;
 	mask: MaskSettings;
+	sites: ExtraSite[];
 }
+
+export const DEFAULT_SITE: ExtraSite = {
+	name: '',
+	githubRepo: '',
+	property: '',
+	targetBranch: 'main',
+	targetDir: 'content',
+};
 
 export const DEFAULT_SETTINGS: GitHubExporterSettings = {
 	githubToken: '',
@@ -18,6 +41,7 @@ export const DEFAULT_SETTINGS: GitHubExporterSettings = {
 	targetBranch: 'main',
 	targetDir: 'content',
 	mask: DEFAULT_MASK_SETTINGS,
+	sites: [],
 };
 
 /**
@@ -37,5 +61,12 @@ export function mergeSettings(stored: Partial<GitHubExporterSettings> | null): G
 			rules: [...(mask.rules ?? [])],
 			denyPatterns: [...(mask.denyPatterns ?? [])],
 		},
+		sites: (stored?.sites ?? []).map(site => ({ ...DEFAULT_SITE, ...site })),
 	};
+}
+
+/** The settings to publish an extra site with: the shared ones, aimed at its repository. */
+export function settingsFor(settings: GitHubExporterSettings, site: ExtraSite): GitHubExporterSettings {
+	const { githubRepo, targetBranch, targetDir } = site;
+	return { ...settings, githubRepo, targetBranch, targetDir };
 }
