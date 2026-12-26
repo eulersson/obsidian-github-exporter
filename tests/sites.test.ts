@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { Octokit } from '@octokit/core';
 import type { App } from 'obsidian';
 import { computePublishPlan } from '../src/publish/plan';
-import { DEFAULT_SITE, mergeSettings, settingsFor } from '../src/settings';
+import { DEFAULT_SITE, destinations, mergeSettings, settingsFor } from '../src/settings';
 import { TFile } from './stubs/obsidian';
 
 const site = { ...DEFAULT_SITE, name: 'Second', githubRepo: 'second', property: 'cycle' };
@@ -66,4 +66,19 @@ test('settings saved before there were sites still load', () => {
 	const old = mergeSettings({ githubRepo: 'notes' });
 	assert.deepEqual(old.sites, []);
 	assert.equal(mergeSettings({ sites: [{ name: 'A', githubRepo: 'a', property: 'x' } as typeof site] }).sites[0]?.targetDir, 'content');
+});
+
+test('the sites to choose from are the first one, by its address, and then the extra ones', () => {
+	const [first, second] = destinations({ ...settings, hostedUrl: 'https://notes.example.com/' });
+	assert.equal(first?.name, 'notes.example.com');
+	assert.equal(first?.settings.githubRepo, 'first');
+	assert.equal(first?.site, undefined);
+	assert.equal(second?.name, 'Second');
+	assert.equal(second?.settings.githubRepo, 'second');
+	assert.equal(second?.site?.property, 'cycle');
+});
+
+test('a site always has something to call it by', () => {
+	const unnamed = [{ ...DEFAULT_SITE, githubRepo: 'repo' }, { ...DEFAULT_SITE }];
+	assert.deepEqual(destinations({ ...settings, sites: unnamed }).map(to => to.name), ['first', 'repo', 'Site without a name']);
 });

@@ -82,16 +82,11 @@ export class GitHubExporterSettingTab extends PluginSettingTab {
 		this.displayMasking(containerEl);
 	}
 
-	hide(): void {
-		this.plugin.addSiteCommands();
-		super.hide();
-	}
-
 	private displaySites(containerEl: HTMLElement): void {
 		new Setting(containerEl)
 			.setName('More sites')
 			.setHeading()
-			.setDesc('Each one has its own repository, its own property and its own two commands. The token, which needs access to that repository, the username and the masking are the ones on this page.')
+			.setDesc('Each one has its own repository and its own property. With more than one site, publishing and the dry run ask which one you want. The token, which needs access to that repository, the username and the masking are the ones on this page.')
 			.addButton(button => button
 				.setButtonText('Add site')
 				.setCta()
@@ -108,7 +103,7 @@ export class GitHubExporterSettingTab extends PluginSettingTab {
 		this.plugin.settings.sites.forEach((site, index) => {
 			const heading = new Setting(containerEl).setName(site.name || `Site ${index + 1}`);
 			this.addRemoveButton(heading, () => this.plugin.settings.sites.splice(index, 1));
-			this.renderSiteField(containerEl, site, 'name', 'Name', 'Shown in its commands. After changing it, reload the app.');
+			this.renderSiteField(containerEl, site, 'name', 'Name', 'Shown when you choose where to publish.');
 			this.renderSiteField(containerEl, site, 'githubRepo', 'GitHub repository', 'The repository to publish to');
 			this.renderSiteField(containerEl, site, 'property', 'Property', 'A note belongs to this site when this property has a value, whatever its publish property says.');
 			this.renderSiteField(containerEl, site, 'targetBranch', 'Target branch', 'The branch to drop the files to.');

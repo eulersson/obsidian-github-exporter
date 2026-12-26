@@ -5,7 +5,7 @@ import { DEFAULT_MASK_SETTINGS, MaskSettings } from './mask';
  * property. The token, the username and the masking are shared by all of them.
  */
 export interface ExtraSite {
-	/** Shown in its commands, as in “Publish Khenpo's site”. */
+	/** Shown when choosing where to publish. */
 	name: string;
 	githubRepo: string;
 	/** A note belongs to the site when this property has a value. */
@@ -69,4 +69,25 @@ export function mergeSettings(stored: Partial<GitHubExporterSettings> | null): G
 export function settingsFor(settings: GitHubExporterSettings, site: ExtraSite): GitHubExporterSettings {
 	const { githubRepo, targetBranch, targetDir } = site;
 	return { ...settings, githubRepo, targetBranch, targetDir };
+}
+
+/** Somewhere to publish to, with the settings already aimed at it. */
+export interface Destination {
+	name: string;
+	settings: GitHubExporterSettings;
+	/** Missing for the first site. */
+	site?: ExtraSite;
+}
+
+/** Every site that is set up: the first one, then the extra ones. */
+export function destinations(settings: GitHubExporterSettings): Destination[] {
+	const address = settings.hostedUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+	return [
+		{ name: address || settings.githubRepo, settings },
+		...settings.sites.map(site => ({
+			name: site.name || site.githubRepo || 'Site without a name',
+			settings: settingsFor(settings, site),
+			site,
+		})),
+	];
 }

@@ -44,8 +44,10 @@ This project takes as reference the already existing [obsidian-digital-garden](h
 | **Dry run: show what publishing would change** | Lists every add, update and delete without touching the remote. |
 | **Preview publish output for current file** | Shows the exact bytes that would be committed, plus every masked region removed. |
 | **Toggle publish property** | Adds or removes `publish: true` in the active note's frontmatter. |
-| **Publish _site_** / **Dry run: show what publishing _site_ would change** | The same two for each extra site. See [More sites](#more-sites). |
 | **Copy published URL** | Copies the note's Quartz URL to the clipboard. Needs **Hosted URL**. |
+
+With [more than one site](#more-sites), the first three ask which one you want
+each time, and nothing goes to the others. With a single site they go straight on.
 
 > [!NOTE]
 > **Publish current file** ignores `publish: true`, so you can push a note
@@ -62,7 +64,7 @@ to the same vault. Each one has:
 
 | Setting | What it is |
 | --- | --- |
-| Name | Shown in its two commands: *Publish …* and *Dry run: show what publishing … would change* |
+| Name | Shown when you choose where to publish |
 | GitHub repository | Where it goes, under the same username. The token needs **Content** access to it too |
 | Property | A note belongs to the site when this property has a value |
 | Target branch, target directory | `main` and `content` unless you change them |
@@ -73,9 +75,9 @@ either one. For example, with the property `cycle`, a note with
 whether it goes to the first one.
 
 Masking, the deny patterns and the deletion of what no note claims work the
-same way for every site. Standalone `.html` files, **Publish current file**,
-**Toggle publish property** and **Copy published URL** are for the first site
-only.
+same way for every site. A sync takes standalone `.html` files to the first site
+only, and **Toggle publish property** and **Copy published URL** are for that one
+too.
 
 # Masking
 
