@@ -105,7 +105,7 @@ export class GitHubExporterSettingTab extends PluginSettingTab {
 			this.addRemoveButton(heading, () => this.plugin.settings.sites.splice(index, 1));
 			this.renderSiteField(containerEl, site, 'name', 'Name', 'Shown when you choose where to publish.');
 			this.renderSiteField(containerEl, site, 'githubRepo', 'GitHub repository', 'The repository to publish to');
-			this.renderSiteField(containerEl, site, 'property', 'Property', 'A note belongs to this site when this property has a value, whatever its publish property says.');
+			this.renderSiteField(containerEl, site, 'property', 'Property', 'A note belongs to this site when this property has a value, whatever its publish property says. Separate several with commas: any of them is enough.');
 			this.renderSiteField(containerEl, site, 'targetBranch', 'Target branch', 'The branch to drop the files to.');
 			this.renderSiteField(containerEl, site, 'targetDir', 'Target directory', 'Only this plugin should write in it: whatever no note claims is deleted.');
 		});

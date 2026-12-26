@@ -5,7 +5,7 @@ import { togglePublishProperty } from './commands/toggle-publish';
 import { createOctokit } from './github';
 import { applyPublishPlan } from './publish/apply';
 import { computePublishPlan } from './publish/plan';
-import { DEFAULT_SETTINGS, Destination, GitHubExporterSettings, destinations, mergeSettings } from './settings';
+import { DEFAULT_SETTINGS, Destination, GitHubExporterSettings, destinations, mergeSettings, propertiesOf } from './settings';
 import { PublishPlan, formatStats } from './types';
 import { PreviewModal } from './ui/preview-modal';
 import { ReportModal } from './ui/report-modal';
@@ -168,7 +168,7 @@ export default class GitHubExporterPlugin extends Plugin {
 		const missing = required
 			.filter(([key]) => !settings[key])
 			.map(([, name]) => name);
-		if (site && !site.property) missing.push('Property');
+		if (site && propertiesOf(site).length === 0) missing.push('Property');
 
 		if (missing.length > 0) {
 			new Notice(

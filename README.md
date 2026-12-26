@@ -66,13 +66,14 @@ to the same vault. Each one has:
 | --- | --- |
 | Name | Shown when you choose where to publish |
 | GitHub repository | Where it goes, under the same username. The token needs **Content** access to it too |
-| Property | A note belongs to the site when this property has a value |
+| Property | A note belongs to the site when this property has a value. It can be several, separated by commas: any of them is enough |
 | Target branch, target directory | `main` and `content` unless you change them |
 
 The property doesn't depend on `publish`: a note can go to both sites, or to
 either one. For example, with the property `cycle`, a note with
 `cycle: "[[My Cycle]]"` goes to that site, and `publish: true` still decides
-whether it goes to the first one.
+whether it goes to the first one. With `cycle, khenpo`, a note with
+`khenpo: true` and no cycle goes there too.
 
 Masking, the deny patterns and the deletion of what no note claims work the
 same way for every site. A sync takes standalone `.html` files to the first site

@@ -56,6 +56,13 @@ test('an extra site takes the notes whose property has a value, and goes to its 
 	assert.deepEqual([...new Set(asked)], ['second']);
 });
 
+test('an extra site can have several properties, and any of them is enough', async () => {
+	const both = { ...site, property: 'cycle, khenpo' };
+	const more = { ...notes, 'Page.md': { khenpo: true }, 'Page turned off.md': { khenpo: false }, 'Other.md': { 'cycle, khenpo': true } };
+	const plan = await computePublishPlan(vault(more), github([]), settingsFor(settings, both), { site: both });
+	assert.deepEqual(plan.files.map(file => file.path), ['Both.md', 'Only second.md', 'Page.md']);
+});
+
 test('an extra site deletes what no note claims, and nothing outside its directory', async () => {
 	const repo = github(['content/Both.md', 'content/Gone.md', 'content.config.js', 'src/page.astro']);
 	const plan = await computePublishPlan(vault(notes), repo, settingsFor(settings, site), { site });

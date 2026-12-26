@@ -8,7 +8,7 @@ export interface ExtraSite {
 	/** Shown when choosing where to publish. */
 	name: string;
 	githubRepo: string;
-	/** A note belongs to the site when this property has a value. */
+	/** A note belongs to the site when this property has a value. Several, separated by commas: any of them. */
 	property: string;
 	targetBranch: string;
 	targetDir: string;
@@ -69,6 +69,11 @@ export function mergeSettings(stored: Partial<GitHubExporterSettings> | null): G
 export function settingsFor(settings: GitHubExporterSettings, site: ExtraSite): GitHubExporterSettings {
 	const { githubRepo, targetBranch, targetDir } = site;
 	return { ...settings, githubRepo, targetBranch, targetDir };
+}
+
+/** The names in a site's `property`: `cycle, khenpo` → both. */
+export function propertiesOf(site: ExtraSite): string[] {
+	return site.property.split(',').map(name => name.trim()).filter(name => name !== '');
 }
 
 /** Somewhere to publish to, with the settings already aimed at it. */

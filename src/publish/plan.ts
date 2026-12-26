@@ -1,7 +1,7 @@
 import { App, TFile } from 'obsidian';
 import { Octokit } from '@octokit/core';
 import { MaskSpan, remoteRetainsMaskedText } from '../mask';
-import { ExtraSite, GitHubExporterSettings } from '../settings';
+import { ExtraSite, GitHubExporterSettings, propertiesOf } from '../settings';
 import { BlockedFile, GitTreeResponse, PlannedFile, PublishPlan } from '../types';
 import { base64ToString, gitBlobSha } from '../utils/encoding';
 import { buildPublishContent, describeFailure } from './content';
@@ -135,15 +135,16 @@ export async function computePublishPlan(
 /**
  * Notes eligible for publishing: markdown with `publish: true`, plus standalone
  * `.html` gated on `<!-- publish: true -->` (HTML has no parsed frontmatter).
- * An extra site takes the markdown whose own property has a value, and no HTML.
+ * An extra site takes the markdown where one of its own properties has a value, and no HTML.
  * A single-file publish takes the file as given.
  */
 function collectNotes(app: App, { only, site }: PlanOptions): TFile[] {
 	if (only) return [only];
 
+	const properties = site && propertiesOf(site);
 	const markdown = app.vault.getMarkdownFiles().filter(file => {
 		const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
-		return site ? hasValue(frontmatter?.[site.property])
+		return properties ? properties.some(name => hasValue(frontmatter?.[name]))
 			: frontmatter?.publish === true || frontmatter?.publish === 'true';
 	});
 	if (site) return markdown;
